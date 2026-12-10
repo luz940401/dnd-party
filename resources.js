@@ -5,8 +5,8 @@ const initialResourceClasses={'70fd9bad-f08a-4dd0-ba83-dc03caf45169':'monk','396
 const fullCasterSlots=[[],[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
 function resourceClass(c){return c?.resourceClass??initialResourceClasses[c?.id]??''}
 function resourceLevel(c){const v=String(c?.profile?.level||'').trim();return /^(?:[1-9]|1\d|20)$/.test(v)?Number(v):0}
-function resourcePools(c){const cls=resourceClass(c),level=resourceLevel(c);if(!level)return [];if(cls==='monk')return level<2?[]:[{key:'focus',label:'氣點',max:level}];if(!['wizard','cleric','ranger','bard'].includes(cls))return [];const slots=fullCasterSlots[cls==='ranger'?Math.ceil(level/2):level].map((max,i)=>({key:'slot'+(i+1),label:(i+1)+' 環',max}));if(cls==='bard')slots.push({key:'inspiration',label:'吟遊激勵 D'+(level>=15?12:level>=10?10:level>=5?8:6),max:Math.max(1,Math.min(20,Number(abilityModifier(c.abilities?.charisma?.score,c.abilities?.charisma?.modifierUnlocked))||0))});return slots}
-function validResources(c){const r=c.resourceSpent;return (c.resourceClass===undefined||resourceClasses.some(([k])=>k===c.resourceClass))&&(r===undefined||r&&typeof r==='object'&&!Array.isArray(r)&&Object.entries(r).every(([k,v])=>/^(focus|inspiration|slot[1-9])$/.test(k)&&Array.isArray(v)&&v.length<=20&&new Set(v).size===v.length&&v.every(n=>Number.isInteger(n)&&n>=0&&n<20)))}
+function baseResourcePools(c){const cls=resourceClass(c),level=resourceLevel(c);if(!level)return [];if(cls==='monk')return level<2?[]:[{key:'focus',label:'氣點',max:level}];if(!['wizard','cleric','ranger','bard'].includes(cls))return [];const slots=fullCasterSlots[cls==='ranger'?Math.ceil(level/2):level].map((max,i)=>({key:'slot'+(i+1),label:(i+1)+' 環',max}));if(cls==='bard')slots.push({key:'inspiration',label:'吟遊激勵 D'+(level>=15?12:level>=10?10:level>=5?8:6),max:Math.max(1,Math.min(20,Number(abilityModifier(c.abilities?.charisma?.score,c.abilities?.charisma?.modifierUnlocked))||0))});return slots}
+function validResources(c){const r=c.resourceSpent;return validTemporaryLimits(c)&&(c.resourceClass===undefined||resourceClasses.some(([k])=>k===c.resourceClass))&&(r===undefined||r&&typeof r==='object'&&!Array.isArray(r)&&Object.entries(r).every(([k,v])=>/^(focus|inspiration|slot[1-9])$/.test(k)&&Array.isArray(v)&&v.length<=20&&new Set(v).size===v.length&&v.every(n=>Number.isInteger(n)&&n>=0&&n<20)))}
 function resourceClassForm(c){return `<label>戰鬥資源職業<select name="resourceClass">${resourceClasses.map(([k,label])=>`<option value="${k}" ${resourceClass(c)===k?'selected':''}>${label}</option>`).join('')}</select><small>依 LV. 等級（1–20）自動計算；目前支援選單內的單一職業。</small></label>`}
 const qiVesselCapacity=4;
 function equippedQiVessel(c,s){
@@ -20,13 +20,13 @@ function qiVesselPanel(c,item){
  const lights=Array.from({length:qiVesselCapacity},(_,i)=>i<count?'◆':'◇').join(' ');
  return `<div class="resource-pool qi-vessel"><div><strong>四象嵌晶匣 · 儲氣</strong><small>${count} / ${qiVesselCapacity}</small></div><span class="qi-lights" aria-hidden="true">${lights}</span>${dm?`<div class="qi-actions"><button type="button" data-qi-action="store" data-qi-item="${esc(item.id)}" ${count===qiVesselCapacity||availableFocusIndex(c)===undefined?'disabled':''} title="消耗角色 1 點氣，存入這件副武器">存入 1 氣</button><button type="button" data-qi-action="spend" data-qi-item="${esc(item.id)}" ${count===0?'disabled':''}>使用 1 氣</button></div>`:''}</div>`;
 }
-function resourcePanel(c){const cls=resourceClass(c),pools=resourcePools(c),label=resourceClasses.find(([k])=>k===cls)?.[1]||'未設定',item=equippedQiVessel(c,state);if(!pools.length&&!item)return '';return `<section class="combat-resources" data-resource-owner="${esc(c.id)}"><div class="section-head"><h3>✦ 戰鬥資源</h3><span class="tag">${esc(label)}${resourceLevel(c)?' · LV.'+resourceLevel(c):''}</span></div><div class="resource-pools">${pools.map(p=>{const spent=c.resourceSpent?.[p.key]||[],remaining=p.max-spent.filter(n=>n<p.max).length;return `<div class="resource-pool"><div><strong>${p.label}</strong><small>${remaining} / ${p.max}</small></div><div class="resource-lights">${Array.from({length:p.max},(_,i)=>`<button class="resource-light ${spent.includes(i)?'spent':'lit'}" data-resource="${p.key}" data-pip="${i}" aria-pressed="${!spent.includes(i)}" aria-label="${esc(c.name)} ${p.label} 第 ${i+1} 格：${spent.includes(i)?'已消耗，點選恢復':'可用，點選消耗'}" ${dm?'':'disabled'}><span aria-hidden="true">${spent.includes(i)?'○':'◆'}</span></button>`).join('')}</div></div>`}).join('')}${qiVesselPanel(c,item)}</div>${pools.length?`<small>亮燈＝可用，暗燈＝已消耗。${dm?'點一下消耗，再點恢復；每次操作自動儲存。':'由 DM 操作，玩家可即時查看。'}${cls==='monk'?' 氣點可於短休或長休恢復。':''}</small>`:''}${typeof bardControls==='function'?bardControls(c):''}</section>`}
+function resourcePanel(c){const cls=resourceClass(c),pools=resourcePools(c),label=resourceClasses.find(([k])=>k===cls)?.[1]||'未設定',item=equippedQiVessel(c,state);if(!pools.length&&!item)return '';return `<section class="combat-resources" data-resource-owner="${esc(c.id)}"><div class="section-head"><h3>✦ 戰鬥資源</h3><span class="tag">${esc(label)}${resourceLevel(c)?' · LV.'+resourceLevel(c):''}</span></div><div class="resource-pools">${pools.map(p=>{const spent=c.resourceSpent?.[p.key]||[],remaining=p.max-spent.filter(n=>n<p.max).length;return `<div class="resource-pool"><div><strong>${p.label}</strong><small>${remaining} / ${p.max}${p.baseMax!==p.max?` · 原上限 ${p.baseMax}`:''}</small></div><div class="resource-lights">${Array.from({length:p.baseMax},(_,i)=>i>=p.max?`<span class="resource-light locked" title="暫時鎖定" aria-label="${esc(p.label)} 第 ${i+1} 格暫時鎖定">🔒</span>`:`<button class="resource-light ${spent.includes(i)?'spent':'lit'}" data-resource="${p.key}" data-pip="${i}" aria-pressed="${!spent.includes(i)}" aria-label="${esc(c.name)} ${p.label} 第 ${i+1} 格：${spent.includes(i)?'已消耗，點選恢復':'可用，點選消耗'}" ${dm?'':'disabled'}><span aria-hidden="true">${spent.includes(i)?'○':'◆'}</span></button>`).join('')}</div></div>`}).join('')}${qiVesselPanel(c,item)}</div>${pools.length?`<small>亮燈＝可用，暗燈＝已消耗。${dm?'點一下消耗，再點恢復；每次操作自動儲存。':'由 DM 操作，玩家可即時查看。'}${cls==='monk'?' 氣點可於短休或長休恢復。':''}</small>`:''}${typeof bardControls==='function'?bardControls(c):''}</section>`}
 function toggleResource(next,id,key,index){const c=next.characters.find(c=>c.id===id),pool=c&&resourcePools(c).find(p=>p.key===key);if(!pool||!Number.isInteger(index)||index<0||index>=pool.max)return false;c.resourceSpent??={};const spent=c.resourceSpent[key]||[];c.resourceSpent[key]=spent.includes(index)?spent.filter(n=>n!==index):[...spent,index];return true}
 function longRestSkillMax(t){if(!t||t.type==='寄宿/附身/靈魂聯繫/靈體'||!['長休','長休恢復','長休後恢復'].includes(t.recovery?.trim()))return null;const match=t.uses?.trim().match(/^(?:每日\s*)?(\d{1,6})\s*(?:次)?$/);return match?Number(match[1]):null}
-function longRestPlan(s){const next=structuredClone(s),notes=[];let skills=0;for(const c of next.characters){const hp=hpValues(c);if(/^\d{1,6}$/.test(String(hp.max)))c.profile={...c.profile,hp:String(hp.max),hpMax:String(hp.max)};else notes.push(c.name+'：未設定最大 HP，HP 保留原值');c.resourceSpent={};for(const entry of c.skills||[]){const t=(next.skillLibrary||[]).find(t=>t.id===entry.skillId),max=longRestSkillMax(t);if(max!==null){entry.remaining=String(max);skills++}else if(t&&['長休','長休恢復','長休後恢復'].includes(t.recovery?.trim())&&t.type!=='寄宿/附身/靈魂聯繫/靈體')notes.push(c.name+'・'+t.name+'：使用次數不是固定數字，保留原值')}}return {next,notes,skills}}
+function longRestPlan(s){const next=structuredClone(s),notes=[];let skills=0;for(const c of next.characters){const hp=hpValues(c);if(/^\d{1,6}$/.test(String(hp.max)))c.profile={...c.profile,hp:String(hp.max),hpMax:String(hp.baseMax??hp.max)};else notes.push(c.name+'：未設定最大 HP，HP 保留原值');c.resourceSpent=Object.fromEntries(Object.entries(c.resourceSpent||{}).map(([key,spent])=>[key,spent.filter(n=>n>=(resourcePools(c).find(p=>p.key===key)?.max??0))]));for(const entry of c.skills||[]){const t=(next.skillLibrary||[]).find(t=>t.id===entry.skillId),max=longRestSkillMax(t);if(max!==null){entry.remaining=String(max);skills++}else if(t&&['長休','長休恢復','長休後恢復'].includes(t.recovery?.trim())&&t.type!=='寄宿/附身/靈魂聯繫/靈體')notes.push(c.name+'・'+t.name+'：使用次數不是固定數字，保留原值')}}return {next,notes,skills}}
 let resourceBusy=false;
 async function saveResourceToggle(button){if(!dm||resourceBusy)return;const id=button.closest('[data-resource-owner]').dataset.resourceOwner,key=button.dataset.resource,index=Number(button.dataset.pip),next=structuredClone(state);if(!toggleResource(next,id,key,index))return;resourceBusy=true;document.querySelectorAll('[data-resource],[data-long-rest]').forEach(b=>b.disabled=true);try{if(await persist(next)){const c=state.characters.find(c=>c.id===id),panel=document.querySelector('[data-resource-owner="'+id+'"]');if(c&&panel)panel.outerHTML=resourcePanel(c);toast('戰鬥資源已儲存')}}finally{resourceBusy=false;document.querySelectorAll('[data-resource],[data-long-rest]').forEach(b=>b.disabled=!dm)}}
-function confirmLongRest(){if(!dm||resourceBusy)return;const plan=longRestPlan(state);modal(`<h2>確認全隊長休？</h2><p>將恢復 ${state.characters.length} 位角色的 HP、全部法術位與氣點，以及 ${plan.skills} 個已標示長休恢復的技能。</p><p>技能的「恢復條件」填寫「長休」、「長休恢復」或「長休後恢復」，「使用次數」填寫固定數量，例如「3 次」。其他條件與靈體狀態保持原樣。</p>${plan.notes.length?'<ul>'+plan.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':''}<div class="actions"><button data-close>取消</button><button class="primary" id="confirmPartyRest">確認，全隊長休</button></div>`);$('#confirmPartyRest').onclick=async e=>{if(!dm||resourceBusy)return;resourceBusy=true;const b=e.currentTarget;b.disabled=true;try{if(await persist(longRestPlan(state).next)){close();render();toast('全隊長休完成，資源與 HP 已恢復')}}finally{resourceBusy=false;b.disabled=false}}}
+function confirmLongRest(){if(!dm||resourceBusy)return;const plan=longRestPlan(state);modal(`<h2>確認全隊長休？</h2><p>依照目前暫時限制的上限恢復 ${state.characters.length} 位角色的 HP、全部法術位與氣點，以及 ${plan.skills} 個已標示長休恢復的技能。</p><p>技能的「恢復條件」填寫「長休」、「長休恢復」或「長休後恢復」，「使用次數」填寫固定數量，例如「3 次」。其他條件與靈體狀態保持原樣。</p>${plan.notes.length?'<ul>'+plan.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':''}<div class="actions"><button data-close>取消</button><button class="primary" id="confirmPartyRest">確認，全隊長休</button></div>`);$('#confirmPartyRest').onclick=async e=>{if(!dm||resourceBusy)return;resourceBusy=true;const b=e.currentTarget;b.disabled=true;try{if(await persist(longRestPlan(state).next)){close();render();toast('全隊長休完成，資源與 HP 已恢復')}}finally{resourceBusy=false;b.disabled=false}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-resource],[data-long-rest]');if(!b||!dm)return;if(b.hasAttribute('data-long-rest'))confirmLongRest();else saveResourceToggle(b)});
 async function useQiVessel(button){
  if(!dm||resourceBusy)return;
@@ -68,3 +68,66 @@ function changeStoredQi(next,owner,itemId,action){
   item.storedQi=count+1;
  }else throw Error('未知的儲氣操作。');
 }
+
+function resourcePools(c) {
+ return baseResourcePools(c).map(pool=>{
+  const limit=c.temporaryLimits?.[pool.key]?.max;
+  return {...pool,baseMax:pool.max,max:Number.isInteger(limit)?Math.min(pool.max,limit):pool.max};
+ });
+}
+function validTemporaryLimits(c) {
+ const limits=c.temporaryLimits;
+ return limits===undefined || Boolean(limits&&typeof limits==='object'&&!Array.isArray(limits)&&Object.entries(limits).every(([key,value])=>/^(hp|focus|slot[1-9])$/.test(key)&&value&&Number.isInteger(value.max)&&value.max>=0&&value.max<=(key==='hp'?999999:20)&&typeof value.note==='string'&&value.note.length<=2000));
+}
+function limitLabel(key) {
+ return key==='hp'?'最大 HP':key==='focus'?'氣點':key.replace('slot','')+' 環法術位';
+}
+function temporaryLimitPanel(c) {
+ const entries=Object.entries(c.temporaryLimits||{});
+ if(!dm&&!entries.length)return '';
+ return `<section class="temporary-limits"><div class="section-head"><strong>暫時限制${entries.length?' · '+entries.length+' 項':''}</strong>${dm?`<button data-edit-limits="${esc(c.id)}">${entries.length?'修改限制':'設定限制'}</button>`:''}</div>${entries.map(([key,limit])=>`<div class="temporary-limit"><div><b>🔒 ${esc(limitLabel(key))} 上限 ${limit.max}</b>${limit.note?`<p>${esc(limit.note)}</p>`:''}</div>${dm?`<button data-release-limit="${esc(c.id)}" data-limit-key="${esc(key)}">解除${esc(limitLabel(key))}限制</button>`:''}</div>`).join('')}</section>`;
+}
+function applyTemporaryLimits(c, limits) {
+ if(!validTemporaryLimits({temporaryLimits:limits}))throw Error('請填寫有效的限制上限與備註。');
+ const previousHp=hpValues(c);
+ // Commit the effective current HP before releasing a cap, so release never heals.
+ if(/^\d{1,6}$/.test(String(previousHp.current)))c.profile={...c.profile,hp:previousHp.current,hpMax:previousHp.baseMax};
+ c.temporaryLimits=limits;
+ const hp=hpValues(c);
+ if(/^\d{1,6}$/.test(String(hp.current)))c.profile.hp=hp.current;
+}
+function editTemporaryLimits(id) {
+ if(!dm)return;
+ const c=state.characters.find(c=>c.id===id);if(!c)return;
+ const hp=hpValues(c),pools=baseResourcePools(c).filter(p=>/^(focus|slot[1-9])$/.test(p.key));
+ const fields=[{key:'hp',label:'最大 HP',max:hp.baseMax},...pools];
+ for(const key of Object.keys(c.temporaryLimits||{}))if(!fields.some(p=>p.key===key))fields.push({key,label:limitLabel(key),max:20});
+ const original=JSON.stringify(c.temporaryLimits||{});
+ modal(`<h2>${esc(c.name)} · 暫時限制</h2><p>填寫限制期間可用的上限。留空或按「解除」可恢復原上限。每一項都可以填寫原因。</p><form id="temporaryLimitForm">${fields.map(p=>{const limit=c.temporaryLimits?.[p.key],available=/^\d{1,6}$/.test(String(p.max));return `<fieldset class="limit-edit-row"><legend>${esc(p.label)} · 原上限 ${available?p.max:'尚未設定'}</legend><label>暫時上限<input data-limit-max="${p.key}" type="number" min="0" max="${available?p.max:999999}" step="1" inputmode="numeric" value="${limit?.max??''}" placeholder="留空代表無限制" ${available?'':'disabled'}></label><label>限制原因／備註<textarea data-limit-note="${p.key}" maxlength="2000" rows="2" placeholder="例如：詛咒、封印、維持儀式">${esc(limit?.note||'')}</textarea></label><button type="button" data-clear-limit="${p.key}">解除</button></fieldset>`}).join('')}<p class="upload-help">目前 HP 高於限制時會降至限制上限。解除 HP 限制後，請另行治療恢復 HP。法術位與氣點會鎖住超出上限的格數，保留消耗紀錄。長休依可用上限恢復，限制持續到手動解除。</p><div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">儲存限制</button></div></form>`);
+ const form=document.getElementById('temporaryLimitForm');
+ form.querySelectorAll('[data-clear-limit]').forEach(button=>button.onclick=()=>{const key=button.dataset.clearLimit;form.querySelector(`[data-limit-max="${key}"]`).value='';form.querySelector(`[data-limit-note="${key}"]`).value=''});
+ form.onsubmit=async event=>{
+  event.preventDefault();if(!dm||resourceBusy)return;
+  const button=form.querySelector('.primary');resourceBusy=true;button.disabled=true;
+  try {
+   const next=structuredClone(state),target=next.characters.find(x=>x.id===id);
+   if(!target||JSON.stringify(target.temporaryLimits||{})!==original)throw Error('限制已變更，請重新開啟設定。');
+   const limits={};
+   for(const p of fields){const input=form.querySelector(`[data-limit-max="${p.key}"]`),raw=input.value;if(raw==='')continue;if(!/^\d{1,6}$/.test(raw))throw Error('上限請填非負整數。');limits[p.key]={max:Number(raw),note:form.querySelector(`[data-limit-note="${p.key}"]`).value.trim()};}
+   applyTemporaryLimits(target,limits);
+   if(await persist(next)){close();render();toast('暫時限制已儲存');}
+  }catch(error){form.querySelector('[role=status]').textContent=error.message}finally{resourceBusy=false;button.disabled=false}
+ };
+}
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-edit-limits],[data-release-limit]');
+ if(!dm||!button||resourceBusy)return;
+ if(button.hasAttribute('data-edit-limits')){editTemporaryLimits(button.dataset.editLimits);return;}
+ resourceBusy=true;button.disabled=true;
+ try {
+  const next=structuredClone(state),c=next.characters.find(x=>x.id===button.dataset.releaseLimit);
+  if(!c)return;
+  const limits={...c.temporaryLimits};delete limits[button.dataset.limitKey];applyTemporaryLimits(c,limits);
+  if(await persist(next)){render();toast('限制已解除');}
+ }catch(error){toast(error.message)}finally{resourceBusy=false;button.disabled=false}
+});
