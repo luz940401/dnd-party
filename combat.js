@@ -1,8 +1,12 @@
 const combatDrafts=new Map();
+function temporaryLimitReduction(limit, baseMax) {
+ if(Number.isInteger(limit?.reduction))return limit.reduction;
+ return Number.isInteger(limit?.max)?Math.max(0,Number(baseMax)-limit.max):0;
+}
 function hpValues(c){
  const p=c?.profile||{},old=String(p.hp||'').trim(),pair=old.match(/^(\d{1,6})\s*[/／]\s*(\d{1,6})$/);
- const baseMax=p.hpMax??(pair?pair[2]:''),limit=c?.temporaryLimits?.hp?.max;
- const max=Number.isInteger(limit)&&/^\d{1,6}$/.test(String(baseMax))?String(Math.min(Number(baseMax),limit)):baseMax;
+ const baseMax=p.hpMax??(pair?pair[2]:''),limit=c?.temporaryLimits?.hp;
+ const max=limit&&/^\d{1,6}$/.test(String(baseMax))?String(Math.max(0,Number(baseMax)-temporaryLimitReduction(limit,baseMax))):baseMax;
  const current=pair?pair[1]:old;
  return {current:max!==''&&/^\d{1,6}$/.test(current)?String(Math.min(Number(current),Number(max))):current,max,baseMax};
 }

@@ -71,13 +71,13 @@ function changeStoredQi(next,owner,itemId,action){
 
 function resourcePools(c) {
  return baseResourcePools(c).map(pool=>{
-  const limit=c.temporaryLimits?.[pool.key]?.max;
-  return {...pool,baseMax:pool.max,max:Number.isInteger(limit)?Math.min(pool.max,limit):pool.max};
+  const limit=c.temporaryLimits?.[pool.key];
+  return {...pool,baseMax:pool.max,max:Math.max(0,pool.max-temporaryLimitReduction(limit,pool.max))};
  });
 }
 function validTemporaryLimits(c) {
  const limits=c.temporaryLimits;
- return limits===undefined || Boolean(limits&&typeof limits==='object'&&!Array.isArray(limits)&&Object.entries(limits).every(([key,value])=>/^(hp|focus|slot[1-9])$/.test(key)&&value&&Number.isInteger(value.max)&&value.max>=0&&value.max<=(key==='hp'?999999:20)&&typeof value.note==='string'&&value.note.length<=2000));
+ return limits===undefined || Boolean(limits&&typeof limits==='object'&&!Array.isArray(limits)&&Object.entries(limits).every(([key,value])=>/^(hp|focus|slot[1-9])$/.test(key)&&value&&Number.isInteger(value.reduction??value.max)&&(value.reduction??value.max)>=0&&(value.reduction??value.max)<=(key==='hp'?999999:20)&&typeof value.note==='string'&&value.note.length<=2000));
 }
 function limitLabel(key) {
  return key==='hp'?'最大 HP':key==='focus'?'氣點':key.replace('slot','')+' 環法術位';
@@ -85,7 +85,7 @@ function limitLabel(key) {
 function temporaryLimitPanel(c) {
  const entries=Object.entries(c.temporaryLimits||{});
  if(!dm&&!entries.length)return '';
- return `<section class="temporary-limits"><div class="section-head"><strong>暫時限制${entries.length?' · '+entries.length+' 項':''}</strong>${dm?`<button data-edit-limits="${esc(c.id)}">${entries.length?'修改限制':'設定限制'}</button>`:''}</div>${entries.map(([key,limit])=>`<div class="temporary-limit"><div><b>🔒 ${esc(limitLabel(key))} 上限 ${limit.max}</b>${limit.note?`<p>${esc(limit.note)}</p>`:''}</div>${dm?`<button data-release-limit="${esc(c.id)}" data-limit-key="${esc(key)}">解除${esc(limitLabel(key))}限制</button>`:''}</div>`).join('')}</section>`;
+ return `<section class="temporary-limits"><div class="section-head"><strong>暫時限制${entries.length?' · '+entries.length+' 項':''}</strong>${dm?`<button data-edit-limits="${esc(c.id)}">${entries.length?'修改限制':'設定限制'}</button>`:''}</div>${entries.map(([key,limit])=>`<div class="temporary-limit"><div><b>🔒 ${esc(limitLabel(key))} 扣除上限 ${temporaryLimitReduction(limit,limitBaseMax(c,key))} · 目前上限 ${Math.max(0,limitBaseMax(c,key)-temporaryLimitReduction(limit,limitBaseMax(c,key)))}</b>${limit.note?`<p>${esc(limit.note)}</p>`:''}</div>${dm?`<button data-release-limit="${esc(c.id)}" data-limit-key="${esc(key)}">解除${esc(limitLabel(key))}限制</button>`:''}</div>`).join('')}</section>`;
 }
 function applyTemporaryLimits(c, limits) {
  if(!validTemporaryLimits({temporaryLimits:limits}))throw Error('請填寫有效的限制上限與備註。');
@@ -93,6 +93,7 @@ function applyTemporaryLimits(c, limits) {
  // Commit the effective current HP before releasing a cap, so release never heals.
  if(/^\d{1,6}$/.test(String(previousHp.current)))c.profile={...c.profile,hp:previousHp.current,hpMax:previousHp.baseMax};
  c.temporaryLimits=limits;
+ normalizeTemporaryLimits(c);
  const hp=hpValues(c);
  if(/^\d{1,6}$/.test(String(hp.current)))c.profile.hp=hp.current;
 }
@@ -103,9 +104,11 @@ function editTemporaryLimits(id) {
  const fields=[{key:'hp',label:'最大 HP',max:hp.baseMax},...pools];
  for(const key of Object.keys(c.temporaryLimits||{}))if(!fields.some(p=>p.key===key))fields.push({key,label:limitLabel(key),max:20});
  const original=JSON.stringify(c.temporaryLimits||{});
- modal(`<h2>${esc(c.name)} · 暫時限制</h2><p>填寫限制期間可用的上限。留空或按「解除」可恢復原上限。每一項都可以填寫原因。</p><form id="temporaryLimitForm">${fields.map(p=>{const limit=c.temporaryLimits?.[p.key],available=/^\d{1,6}$/.test(String(p.max));return `<fieldset class="limit-edit-row"><legend>${esc(p.label)} · 原上限 ${available?p.max:'尚未設定'}</legend><label>暫時上限<input data-limit-max="${p.key}" type="number" min="0" max="${available?p.max:999999}" step="1" inputmode="numeric" value="${limit?.max??''}" placeholder="留空代表無限制" ${available?'':'disabled'}></label><label>限制原因／備註<textarea data-limit-note="${p.key}" maxlength="2000" rows="2" placeholder="例如：詛咒、封印、維持儀式">${esc(limit?.note||'')}</textarea></label><button type="button" data-clear-limit="${p.key}">解除</button></fieldset>`}).join('')}<p class="upload-help">目前 HP 高於限制時會降至限制上限。解除 HP 限制後，請另行治療恢復 HP。法術位與氣點會鎖住超出上限的格數，保留消耗紀錄。長休依可用上限恢復，限制持續到手動解除。</p><div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">儲存限制</button></div></form>`);
+ modal(`<h2>${esc(c.name)} · 暫時限制</h2><p>填寫要扣除的上限數量。例如最大 HP 100，填 12 後上限為 88。留空或按「解除」可恢復原上限。每一項都可以填寫原因。</p><form id="temporaryLimitForm">${fields.map(p=>{const limit=c.temporaryLimits?.[p.key],available=/^\d{1,6}$/.test(String(p.max));return `<fieldset class="limit-edit-row"><legend>${esc(p.label)} · 原上限 ${available?p.max:'尚未設定'}</legend><label>扣除上限<input data-limit-reduction="${p.key}" type="number" min="0" max="${p.key==='hp'?999999:20}" step="1" inputmode="numeric" value="${limit?temporaryLimitReduction(limit,p.max):''}" placeholder="留空代表無限制" ${available?'':'disabled'}><small data-limit-preview="${p.key}"></small></label><label>限制原因／備註<textarea data-limit-note="${p.key}" maxlength="2000" rows="2" placeholder="例如：詛咒、封印、維持儀式">${esc(limit?.note||'')}</textarea></label><button type="button" data-clear-limit="${p.key}">解除</button></fieldset>`}).join('')}<p class="upload-help">目前 HP 高於限制時會降至限制上限。解除 HP 限制後，請另行治療恢復 HP。法術位與氣點會鎖住超出上限的格數，保留消耗紀錄。長休依可用上限恢復，限制持續到手動解除。</p><div role="status"></div><div class="actions"><button type="button" data-close>取消</button><button class="primary">儲存限制</button></div></form>`);
  const form=document.getElementById('temporaryLimitForm');
- form.querySelectorAll('[data-clear-limit]').forEach(button=>button.onclick=()=>{const key=button.dataset.clearLimit;form.querySelector(`[data-limit-max="${key}"]`).value='';form.querySelector(`[data-limit-note="${key}"]`).value=''});
+ form.querySelectorAll('[data-clear-limit]').forEach(button=>button.onclick=()=>{const key=button.dataset.clearLimit;form.querySelector(`[data-limit-reduction="${key}"]`).value='';form.querySelector(`[data-limit-note="${key}"]`).value='';preview()});
+ function preview(){for(const p of fields){const raw=form.querySelector(`[data-limit-reduction="${p.key}"]`).value;form.querySelector(`[data-limit-preview="${p.key}"]`).textContent=/^\d{1,6}$/.test(String(p.max))?`${p.max} − ${Number(raw)||0} ＝ ${Math.max(0,Number(p.max)-(Number(raw)||0))}`:'請先設定原始上限';}}
+ form.oninput=preview;preview();
  form.onsubmit=async event=>{
   event.preventDefault();if(!dm||resourceBusy)return;
   const button=form.querySelector('.primary');resourceBusy=true;button.disabled=true;
@@ -113,7 +116,7 @@ function editTemporaryLimits(id) {
    const next=structuredClone(state),target=next.characters.find(x=>x.id===id);
    if(!target||JSON.stringify(target.temporaryLimits||{})!==original)throw Error('限制已變更，請重新開啟設定。');
    const limits={};
-   for(const p of fields){const input=form.querySelector(`[data-limit-max="${p.key}"]`),raw=input.value;if(raw==='')continue;if(!/^\d{1,6}$/.test(raw))throw Error('上限請填非負整數。');limits[p.key]={max:Number(raw),note:form.querySelector(`[data-limit-note="${p.key}"]`).value.trim()};}
+   for(const p of fields){const input=form.querySelector(`[data-limit-reduction="${p.key}"]`),raw=input.value;if(raw==='')continue;if(!/^\d{1,6}$/.test(raw))throw Error('扣除數量請填非負整數。');if(Number(raw)===0)continue;limits[p.key]={reduction:Number(raw),note:form.querySelector(`[data-limit-note="${p.key}"]`).value.trim()};}
    applyTemporaryLimits(target,limits);
    if(await persist(next)){close();render();toast('暫時限制已儲存');}
   }catch(error){form.querySelector('[role=status]').textContent=error.message}finally{resourceBusy=false;button.disabled=false}
@@ -131,3 +134,15 @@ document.addEventListener('click',async event=>{
   if(await persist(next)){render();toast('限制已解除');}
  }catch(error){toast(error.message)}finally{resourceBusy=false;button.disabled=false}
 });
+
+function limitBaseMax(c,key) {
+ return key==='hp'?Number(hpValues(c).baseMax)||0:baseResourcePools(c).find(pool=>pool.key===key)?.max||0;
+}
+function normalizeTemporaryLimits(c) {
+ for(const [key,limit] of Object.entries(c.temporaryLimits||{})) {
+  if(limit.reduction===undefined&&Number.isInteger(limit.max)) {
+   limit.reduction=temporaryLimitReduction(limit,limitBaseMax(c,key));
+   delete limit.max;
+  }
+ }
+}
