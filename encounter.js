@@ -29,11 +29,11 @@ function monsterCard(m,round){
  const a=monsterArmor(m,round),draft=monsterDrafts.get(m.id);
  return `<article class="panel monster-card" data-mid="${esc(m.id)}">
  <div class="section-head"><h2>${esc(m.name)}</h2>${dm?'<div><button data-enc="edit">編輯</button> <button data-enc="remove">移除</button></div>':''}</div>
- <div class="monster-phase">${phaseField(m)} <strong>累積傷害 ${m.damage}</strong></div>
+ ${bossBadge(m)}<div class="monster-phase">${phaseField(m)} <strong>累積傷害 ${m.damage}</strong></div>
  <p>物防 ${a.def} ${a.def!==m.def?'（原 '+m.def+'）':''}　魔防 ${a.magic} ${a.magic!==m.magic?'（原 '+m.magic+'）':''}</p>
  ${a.active.map(x=>`<span class="tag">${esc(x.name)} · ${x.end-round} 回合</span>`).join('')}
  ${dm?`<form data-hit><label>傷害<input type="number" name="amount" required min="0" max="99999999" inputmode="numeric" value="${esc(draft?.amount||'')}"></label><label>計算方式<select name="mode">${[['net','已扣防'],['def','扣物防'],['magic','扣魔防']].map(([k,v])=>`<option value="${k}" ${draft?.mode===k?'selected':''}>${v}</option>`).join('')}</select></label><button class="primary">登記</button></form>
- <button data-enc="status">＋ 狀態</button> ${Number.isSafeInteger(m.last)?`<button data-enc="undo">撤銷手動登記  ${m.last} 傷害</button>`:''}`:''}</article>`;
+ ${bossButton(m)} <button data-enc="status">＋ 狀態</button> ${Number.isSafeInteger(m.last)?`<button data-enc="undo">撤銷手動登記  ${m.last} 傷害</button>`:''}`:''}</article>`;
 }
 function monsterPage(embedded=false){
  const enc=state.encounter||{round:1,monsters:[]};
@@ -120,20 +120,20 @@ function phaseField(m){
 }
 function monsterEffects(m,round){
  const a=monsterArmor(m,round);
- return `<span>物防 ${a.def} · 魔防 ${a.magic}</span> ${a.active.map(x=>`<span class="effect-chip ${x.end-round===1?'ending':''}">${esc(x.name)} · ${x.end-round===1?'最後 1':x.end-round} 回合</span>`).join(' ')}`;
+ return `${bossBadge(m)}<span>物防 ${a.def} · 魔防 ${a.magic}</span> ${a.active.map(x=>`<span class="effect-chip ${x.end-round===1?'ending':''}">${esc(x.name)} · ${x.end-round===1?'最後 1':x.end-round} 回合</span>`).join(' ')}`;
 }
 function battleBoard(){
  const {monsters,round}=state.encounter||{monsters:[],round:1};
  return `<section class="panel field-board">
- <div class="section-head"><h2>怪物戰況 · 第 ${round} 回合</h2><div>${dm?' <button data-enc="add">＋ 怪物</button> ':''}<button data-battle-board>完整戰況</button> ${dm&&monsters.length?'<button class="primary" data-enc="next">下一回合 →</button>':''}</div></div>
- ${monsters.map(m=>`<article data-mid="${esc(m.id)}" class="${m.phase==='退場'?'retired':''}"><div><strong>${esc(m.name)}</strong> · 累積傷害 <b>${m.damage}</b></div>${phaseField(m)}<div>${monsterEffects(m,round)}</div>${dm?'<button data-enc="status">＋ 狀態</button>':''}</article>`).join('')||'<small>新增怪物後，在攻擊面板選擇目標即可累積傷害。戰況由 DM 判定。</small>'}
+ <div class="section-head"><h2>怪物戰況 · 第 ${round} 回合</h2><div>${dm?' <button data-enc="add">＋ 怪物</button> ':''}<button data-battle-board>完整戰況</button> ${planButton()} ${dm&&monsters.length?'<button class="primary" data-enc="next">下一回合 →</button>':''}</div></div>
+ ${monsters.map(m=>`<article data-mid="${esc(m.id)}" class="${m.phase==='退場'?'retired':''}"><div><strong>${esc(m.name)}</strong> · 累積傷害 <b>${m.damage}</b></div>${phaseField(m)}<div>${monsterEffects(m,round)}</div>${dm?`<div class="field-commands">${bossButton(m)}<button data-enc="status">＋ 狀態</button></div>`:''}</article>`).join('')||'<small>新增怪物後，在攻擊面板選擇目標即可累積傷害。戰況由 DM 判定。</small>'}
  ${monsters.flatMap(m=>m.effects.filter(x=>x.end===round).map(x=>`<small>${esc(m.name)} · ${esc(x.name)} 已結束　</small>`)).join('')}
  </section>`;
 }
 function monsterShortcut(){
  const enc=state.encounter;
  const due=enc?.monsters.filter(m=>m.phase!=='退場').flatMap(m=>m.effects.filter(x=>x.end===enc.round+1&&x.start<=enc.round).map(x=>m.name+' · '+x.name))||[];
- return `<button class="round-link" data-battle-board>怪物戰況${enc?.monsters.length?' · 第 '+enc.round+' 回合':''} ↗${due.length?'<br>最後一回合<br>'+due.map(esc).join('<br>'):''}</button>`;
+ return `${planButton()}<button class="round-link" data-battle-board>怪物戰況${enc?.monsters.length?' · 第 '+enc.round+' 回合':''} ↗${due.length?'<br>最後一回合<br>'+due.map(esc).join('<br>'):''}</button>`;
 }
 function openBattleBoard(){
  modal(`<div class="encounter-popup">${monsterPage(true)}</div>`,'grant');

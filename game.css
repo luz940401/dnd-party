@@ -368,3 +368,17 @@ details.appearance-editor>summary{cursor:pointer;font-weight:700;color:#61451f;f
 .encounter-popup .page-intro{margin:0 0 12px;padding:0}
 .encounter-popup .page-intro h1{font-size:22px}
 @media(max-width:850px){.field-board article{grid-template-columns:minmax(0,1fr) auto}.field-board article>div:nth-child(3){grid-column:1}.field-board{padding:12px}.field-board .section-head{align-items:start}}
+
+.field-commands,.plan-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.plan-actions{margin:10px 0}
+.plan-card{padding:12px 14px;margin:10px 0;background:#fff8ec80;border:1px solid #b89c65;border-radius:6px}
+.plan-card.due{border-left:5px solid #a94720;background:#ffedca}
+.plan-card h3{margin:6px 0}
+[data-private-plans] p,.boss-badge small{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-private-plans] h3{overflow-wrap:anywhere}
+.private-copy{padding:9px 12px;background:#60411c10;border-left:2px solid #8e735a}
+.boss-badge{display:block;width:fit-content;max-width:100%;padding:4px 9px;background:#553047;color:#ffe9a7;border:1px solid #bc9553;border-radius:5px;margin:4px 0;font-weight:700;overflow-wrap:anywhere}
+.boss-badge small{display:block;color:#fff2d4;font-weight:400}
+.cue-due{color:#9b2e16;font-weight:bold}
+#planForm textarea{min-height:90px;resize:vertical}
+@media(max-width:850px){.field-commands{flex-direction:column;align-items:stretch}}
