@@ -18,12 +18,13 @@ function planSkillAction(data, casterId, skillId, choice) {
  const amount = Number(choice.amount);
  let target, after;
  if (choice.effect!=='無 HP 變化') {
-  if (!Number.isSafeInteger(amount) || amount<0 || amount>10000000 || choice.amount==='') throw Error('請輸入結算後的點數。');
+  if (!Number.isSafeInteger(amount) || amount<0 || amount>20000000 || choice.amount==='') throw Error('請輸入結算後的點數。');
   if (choice.target) {
    const [owner,partner] = JSON.parse(choice.target);
    target = hpTarget(data,owner,partner);
    if(target.partner?.type==='靈寵' && target.before===0 && choice.effect==='治療')throw Error('請先召喚靈寵。');
-   after = choice.effect==='治療'?Math.min(target.max,target.before+amount):Math.max(0,target.before-amount);
+   after = choice.effect==='治療'?Math.min(target.max,target.before+amount):Math.max(0,target.before-Math.max(0,amount-(target.temp||0)));
+   if(choice.effect==='受傷' && target.temp)detail.push('臨時 HP '+target.temp+' → '+Math.max(0,target.temp-amount));
    detail.push(`${target.name} · ${choice.effect} ${amount} · HP ${target.before} → ${after}`);
   } else if(choice.effect==='治療') throw Error('請選擇治療對象。');
   else detail.push(`其他目標 · 傷害 ${amount}`);
@@ -112,6 +113,7 @@ function stageSkill(data,row,cid,draft) {
  const result=panelSkillResult(data,row,c,draft);
  const plan=planSkillAction(data,cid,draft.skillId,{...draft.choice,amount:String(result.total)});
  if(plan.key){c.resourceSpent??={};c.resourceSpent[plan.key]=plan.spent;}
+ if(plan.target?.temp && draft.choice.effect==='受傷')plan.target.owner.tempHp=Math.max(0,plan.target.temp-result.total);
  if(plan.target && plan.after!==plan.target.before)applyCurrentHp(data,plan.target.owner.id,plan.target.partner?.id || '',String(plan.after));
  if(result.roll!=null)plan.detail='骰點 '+result.roll+' → 結算 '+result.total+' ／ '+plan.detail;
  if(result.self){
@@ -154,6 +156,7 @@ document.addEventListener('click',event=>{
      if(stageSkill(next,row,cid,draft)!==detail)throw Error('數值已更新，請返回面板重新預覽。');
      if(!await persist(next))return;
     }
+    if(draft.choice.effect==='受傷')combatDrafts.set(cid,{...combatDrafts.get(cid),roll:'',roll2:'',roll3:'',sneakRoll:'',weaponRoll:'',offhandRoll:''});
     pendingSkills.delete(cid);close();render();toast('已記錄 '+draft.name);
    }catch(error){toast(error.message)}finally{submit.disabled=false;}
   };

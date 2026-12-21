@@ -77,6 +77,7 @@ function isDungeonGuardian(t) {
  if (t.spiritCategory !== undefined) return t.spiritCategory === '地城守護獸';
  return [t.name,t.note,t.summary].some(value => value?.includes('地城守護獸'));
 }
+let guardianTicket=0;
 function guardianPoints(t,entry) {
  if (!isDungeonGuardian(t)) return '';
  const spent = entry.guardianSpent || 0;
@@ -85,24 +86,29 @@ function guardianPoints(t,entry) {
   return `<button type="button" class="resource-light ${used?'spent':'lit'}" data-guardian-point="${bit}" aria-label="${esc(t.name)} 第 ${index+1} 點${used?'已使用':'可用'}" aria-pressed="${used}" ${dm?'':'disabled'}>${used?'○':'◆'}</button>`;
  });
  const remaining = 2 - Number(Boolean(spent & 1)) - Number(Boolean(spent & 2));
- return `<span class="skill-remaining">地城守護獸 · 剩餘 ${remaining}／2 點</span><span class="resource-lights">${points.join('')}</span>`;
+ return `<span class="skill-remaining">地城守護獸 · 剩餘 ${remaining}／2 點</span><span class="resource-lights">${points.join('')}</span>${dm?`<button type="button" data-affinity>好感度 ${esc(entry.affinity??'未設定')} ✎</button>`:`<span>好感度 ${esc(entry.affinity??'未設定')}</span>`}`;
 }
 document.addEventListener('click', async event => {
  const button = event.target.closest('[data-guardian-point]');
  if (!button) return;
  event.preventDefault();
  if (!dm || button.disabled) return;
- const card = button.closest('[data-sort-skill]');
- const next = structuredClone(state);
- const skill = next.skillLibrary.find(t => t.id === card.dataset.sortSkill);
- const character = next.characters.find(c => c.id === card.dataset.sortCharacter);
- const entry = character?.skills?.find(e => e.skillId === skill?.id);
- const bit = Number(button.dataset.guardianPoint);
- if (!entry || !isDungeonGuardian(skill) || ![1,2].includes(bit)) return;
- entry.guardianSpent = (entry.guardianSpent || 0) ^ bit;
- button.disabled = true;
- try { if (await persist(next)) render(); }
- finally { button.disabled = !dm; }
+ const card=button.closest('[data-sort-skill],[data-guardian-skill]');
+ const sid=card.dataset.sortSkill||card.dataset.guardianSkill,cid=card.dataset.sortCharacter;
+ const bit=Number(button.dataset.guardianPoint);
+ if(![1,2].includes(bit))return;
+ const used=button.classList.contains('lit');
+ button.classList.toggle('spent',used);
+ button.classList.toggle('lit',!used);
+ button.textContent=used?'○':'◆';
+ card.querySelector('.skill-remaining').textContent='地城守護獸 · 剩餘 '+card.querySelectorAll('[data-guardian-point].lit').length+'／2 點';
+ const ticket=++guardianTicket;
+ await enqueueBattleEdit(next=>{
+  const entry=next.characters.find(c=>c.id===cid)?.skills?.find(e=>e.skillId===sid);
+  if(!entry||!isDungeonGuardian(next.skillLibrary.find(t=>t.id===sid)))throw Error('守護獸已變更');
+  entry.guardianSpent=used?(entry.guardianSpent||0)|bit:(entry.guardianSpent||0)&~bit;
+ });
+ if(ticket===guardianTicket)render();
 });
 function spiritCard(t,entry,characterId,index,total){const key=characterId+':'+t.id,sorted=categoryRaritySort.get('skill:'+characterId+':'+t.type);return `<details class="skill-card spirit-card ${rarityClass(t)}" data-sort-skill="${esc(t.id)}" data-sort-character="${esc(characterId)}" data-sort-type="${esc(t.type)}" data-skill-open="${esc(key)}" ${skillOpen(key)?'open':''}><summary><span class="slot-art">${art(t.icon,t.image,t)}${t.rarity?rarityBadge(t):''}</span><span class="spirit-copy"><strong>${esc(t.name)}</strong>${t.rarity?`<span class="spirit-rarity">${esc(t.rarity)}</span>`:''}${t.note?`<span class="spirit-note">${esc(t.note)}</span>`:''}<small>${esc(spiritPreview(t)||'點選查看完整描述')}</small>${guardianPoints(t,entry)}${entry.remaining?`<span class="skill-remaining">目前狀態：${esc(entry.remaining)}</span>`:''}</span><span class="spirit-open-hint">展開內容 ⌄</span></summary><div class="skill-card-body">${skillBody(t)}${dm?`<div class="skill-actions"><button data-skill-edit="${esc(t.id)}">編輯內容</button><button data-skill-instance="${esc(t.id)}" data-skill-character="${esc(characterId)}">狀態／移除</button></div>`:''}</div>${dm&&!sorted?`<div class="skill-sort-controls"><span class="skill-drag-handle" title="拖曳排序">⠿</span><button type="button" data-skill-shift="-1" aria-label="上移${esc(t.name)}" ${index===0?'disabled':''}>↑</button><button type="button" data-skill-shift="1" aria-label="下移${esc(t.name)}" ${index===total-1?'disabled':''}>↓</button></div>`:''}</details>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rarity-sort]');if(!b)return;e.preventDefault();e.stopPropagation();const key=b.dataset.raritySort,current=categoryRaritySort.get(key)||0;categoryRaritySort.set(key,current===0?1:current===1?-1:0);if(key.startsWith('library:')){const results=document.querySelector('#libraryResults');if(results)results.innerHTML=libraryEntries(results.classList.contains('picker-list'))}else if(key.startsWith('skill:')){const panel=document.querySelector('.skills-panel');if(panel)panel.outerHTML=skillsPanel()}else if(page==='home')render();else filter()});
@@ -145,10 +151,29 @@ document.addEventListener('click', event => {
  if (character) modal(combatSkillsOverview(character));
 });
 function combatSpiritReferences(c){
- const spirits=(c.skills||[]).map(e=>(state.skillLibrary||[]).find(t=>t.id===e.skillId&&t.type===spiritType)).filter(Boolean);
-
- return `<div class="combat-spirit-references">${spirits.length?'<small>寄宿／附身／靈魂聯繫／靈體</small>':''}<div><button type="button" data-combat-skills="${esc(c.id)}">技能概覽</button>${spirits.map(t=>`<button data-spirit-view="${esc(t.id)}">◇ ${esc(t.name)} <span>${t.overviewImage?'能力圖 ↗':'說明 ↗'}</span></button>`).join('')}</div></div>`;
+ const spirits=(c.skills||[]).map(entry=>{
+  const t=state.skillLibrary.find(t=>t.id===entry.skillId&&t.type===spiritType);
+  return t?`<article data-guardian-skill="${esc(t.id)}" data-sort-character="${esc(c.id)}"><button data-spirit-view="${esc(t.id)}">${combatEquipmentIcon(t)} ${esc(t.name)} ↗</button>${guardianPoints(t,entry)}</article>`:'';
+ }).join('');
+ const souls=['soul1','soul2'].map((slot,i)=>{
+  const item=state.items.find(t=>t.id===c.equipment?.[slot]&&t.owner===c.id&&t.qty>0);
+  return item&&c.companionEquip?.slot!==slot?`<button data-item="${esc(item.id)}">${combatEquipmentIcon(item)} 附魂 ${i+1} · ${esc(item.name)} ↗</button>`:'';
+ }).join('');
+ return `<div class="battle-links"><div><button data-combat-skills="${esc(c.id)}">技能概覽</button>${souls}</div>${spirits?`<small>寄宿／附身／靈魂聯繫／靈體</small><div class="spirit-line">${spirits}</div>`:''}</div>`;
 }
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-affinity]');
+ if(!b||!dm)return;
+ e.preventDefault();
+ const d=b.closest('[data-sort-skill],[data-guardian-skill]').dataset;
+ const entry=s=>s.characters.find(c=>c.id===d.sortCharacter)?.skills?.find(x=>x.skillId===(d.sortSkill||d.guardianSkill));
+ modal(`<form id="affinityForm"><label>守護獸好感度<input type="number" name="score" min="-999999" max="999999" required value="${esc(entry(state).affinity??0)}"></label><button class="primary">儲存</button></form>`);
+ $('#affinityForm').onsubmit=async event=>{
+  event.preventDefault();
+  const value=Number(event.target.elements.score.value);
+  if(await enqueueBattleEdit(next=>entry(next).affinity=value)){close();render()}
+ };
+});
 
 function viewSpiritReference(id){
  const t=(state.skillLibrary||[]).find(t=>t.id===id&&t.type===spiritType);

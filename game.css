@@ -279,3 +279,59 @@ details.appearance-editor>summary{cursor:pointer;font-weight:700;color:#61451f;f
 
 .target-weaknesses{flex-basis:100%;min-width:0;margin:0;padding:10px 12px;border:1px solid #b8955659;border-radius:8px}.target-weaknesses legend{padding:0 5px;font-weight:700}.target-weaknesses>div{display:flex;flex-wrap:wrap;gap:8px}.target-weaknesses label.element-badge{display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;padding:6px 9px}.target-weaknesses input[type="checkbox"]{width:16px;height:16px;min-height:0;margin:0;flex:0 0 auto}.target-weaknesses small{display:block;margin-top:7px}
 .temporary-limits{grid-column:1/-1;border:1px solid #b78a58;background:#f5e4c9;border-radius:8px;padding:8px 12px}.temporary-limits .section-head{margin:0;gap:8px}.temporary-limit{display:flex;align-items:start;justify-content:space-between;gap:12px;border-top:1px solid #cfb58b;padding-top:8px;margin-top:8px}.temporary-limit b{color:#963e29}.temporary-limit p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.temporary-limit>div{min-width:0}.temporary-limit button{flex-shrink:0}.resource-light.locked{display:inline-grid;place-items:center;width:40px;height:44px;border:1px dashed #a98565;background:#dac9b4;border-radius:8px;font-size:17px}.limit-edit-row{display:grid;grid-template-columns:8rem minmax(0,1fr) auto;gap:10px;align-items:end;border:1px solid #bea16d;margin:12px 0;padding:12px;min-width:0}.limit-edit-row input,.limit-edit-row textarea{width:100%;min-width:0;box-sizing:border-box}.limit-edit-row textarea{min-height:65px}@media(max-width:600px){.limit-edit-row{grid-template-columns:minmax(0,1fr) auto}.limit-edit-row label:nth-of-type(2){grid-column:1/-1;grid-row:2}.temporary-limit{flex-wrap:wrap}}
+
+/* Combat quick sheet */
+.combat-book{grid-template-columns:minmax(0,1fr) 11.5rem}
+.combat-bookmarks article{border-bottom:1px solid #b7975e;padding-bottom:6px;min-width:0}
+.combat-bookmarks article button{font-weight:700;width:100%}
+.combat-bookmarks article .battle-hp-field{display:flex;gap:5px;align-items:center;font-size:13px;margin-top:4px}
+.combat-bookmarks article input,.battle-hp-field.temp-field input{width:4.3rem;min-width:0;padding:5px;font-size:16px;min-height:32px}
+.temp-field{color:#186363}
+.battle-stats,.battle-links{grid-column:1/-1;min-width:0;margin:10px 0}
+.battle-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff7e966;border-block:1px solid #bca06d;padding:8px 0;gap:6px;text-align:center}
+.battle-stats span{font-size:14px}
+.battle-stats strong{color:#286458;padding:1px 4px;background:#30665612;border-radius:4px}
+.battle-stats .modifier-locked{color:#a12a20}
+.combat-row .combat-input-strip{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(14rem,1.1fr) minmax(11rem,1fr);gap:14px}
+.combat-row .combat-input-strip .combat-damage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);width:100%}
+.combat-damage.with-sneak label:has([data-sneak-roll]){grid-column:1/-1;grid-row:2}
+.combat-row .combat-input-strip :is(label,input,select,textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.loot-box{background:#fffbeb50;padding:10px;border:1px solid #b59155;border-radius:6px;min-width:0}
+.loot-box textarea{margin:6px 0;resize:vertical;min-height:65px}
+.loot-box>div{max-height:9rem;overflow:auto}
+.loot-box p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+.battle-links>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 12px}
+.battle-links button{display:inline-flex;align-items:center;gap:8px;overflow-wrap:anywhere;text-align:left}
+.battle-links .spirit-line{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));align-items:start;gap:12px}
+.spirit-line article{min-width:0;border:1px solid #b5965f;border-radius:6px;padding:6px;background:#fffcf044}
+.spirit-line [data-spirit-view]{width:100%;justify-content:flex-start;min-height:54px}
+.spirit-line .resource-lights{margin:6px 0}
+.battle-links .combat-equipment-icon{width:38px;height:38px;flex:none}
+.cloud-saving .resource-light{opacity:1}
+.resource-lights button.resource-light{transition:none;touch-action:manipulation}
+.monster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:14px;margin-top:16px}
+.monster-card,.round-board{padding:18px;overflow-wrap:anywhere;min-width:0}
+.monster-card progress{accent-color:#8d362d;width:100%;display:block;margin-top:8px}
+.monster-card h2,.round-board h2{margin:0}
+.monster-card form{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;margin:12px 0}
+.monster-card :is(label,input,select){display:block;width:100%;min-width:0;box-sizing:border-box}
+.round-board table{border-collapse:collapse;width:100%;margin-top:12px;text-align:left}
+.round-board :is(td,th){padding:9px 6px;border-bottom:1px solid #b7975e}
+.round-board th{background:#a17a3f22}
+.round-board .expires{color:#922911;background:#bf572115;font-weight:bold}
+@media(max-width:1200px){.combat-row .combat-input-strip{grid-template-columns:1fr 1fr}.loot-box{grid-column:1/-1}.battle-stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:899px){.combat-bookmarks>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:6px}}
+@media(max-width:600px){.combat-row .combat-input-strip{grid-template-columns:minmax(0,1fr)}.round-board,.monster-card{padding:10px}.round-board :is(th,td){font-size:13px;padding:6px 3px}.round-board td button{padding:5px}.battle-stats span{font-size:13px}.battle-links .spirit-line{grid-template-columns:repeat(2,minmax(0,1fr))}.spirit-line [data-spirit-view]{padding:4px;gap:4px}.battle-links .combat-equipment-icon{width:32px;height:32px}}
+
+
+.combat-status-pair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.combat-status-pair .combat-armor-compact{grid-column:2;grid-row:1}
+.combat-status-pair .combat-row-hp{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:14px}
+.combat-status-pair .battle-pet-badge{flex-wrap:wrap;max-width:100%}
+.combat-status-pair .combat-weapon-link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.combat-status-pair .battle-hp-field{flex-wrap:wrap}
+.combat-status-pair .battle-hp-field input{max-width:100%}
+.combat-bookmarks .round-link{font-size:13px;color:#793719;border-color:#ba9258}
+@media(max-width:1200px) and (min-width:900px){.combat-row .combat-identity{grid-template-columns:minmax(7rem,.7fr) minmax(0,1.4fr)}.combat-row .combat-identity .combat-note{grid-column:1/-1;grid-row:auto}}
+@media(max-width:600px){.combat-status-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.combat-status-pair .battle-hp-field input{width:3.8rem}.combat-status-pair .combat-armor-compact{overflow-wrap:anywhere}}
+.battle-links .combat-equipment-icon{color:#fce3a9}
