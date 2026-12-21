@@ -347,3 +347,24 @@ details.appearance-editor>summary{cursor:pointer;font-weight:700;color:#61451f;f
 .supply-grid b{font-variant-numeric:tabular-nums;color:#704015}
 .supply-grid [data-consume-one]{padding:8px 12px;min-height:40px;flex:none;background:#425d45;color:#fff6db;border-color:#334934}
 .battle-supplies [data-undo-supply]{font-size:13px;padding:6px 10px;overflow-wrap:anywhere;white-space:normal}
+
+.field-board{padding:14px 18px;margin-bottom:12px}
+.field-board h2{margin:0;font-size:20px}
+.field-board .section-head,.monster-phase,.enemy-target{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.field-board article{display:grid;grid-template-columns:minmax(9rem,1fr) auto minmax(12rem,1.6fr) auto;align-items:center;gap:6px 12px;padding:9px 0;border-top:1px solid #ba966353;overflow-wrap:anywhere}
+.field-board article.retired{background:#73665412;color:#706457}
+.field-board b,.monster-phase strong{color:#923821;font-size:19px}
+.field-board button,.enemy-target button,.field-board select,.monster-phase select,.enemy-target select{width:auto;max-width:100%;padding:7px 10px}
+.field-board .section-head>div{display:flex;flex-wrap:wrap;gap:5px}
+.enemy-target{justify-content:flex-start;margin:10px 0;padding:10px;border:1px solid #b69359;border-radius:6px;background:#fff8ea66;overflow-wrap:anywhere}
+.enemy-target label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+.enemy-target select{min-width:0}
+.enemy-target [data-enemy-status]:empty{display:none}
+.effect-chip{display:inline-block;background:#ede3cb;border:1px solid #b7975e;padding:3px 6px;border-radius:5px;margin:2px;font-size:14px;overflow-wrap:anywhere;max-width:100%}
+.effect-chip.ending{background:#f4d6bd;color:#89290d;border-color:#ba7046;font-weight:700}
+.target-defense [readonly]{background:#eadbbd;color:#573a21}
+#modal:has(.encounter-popup){width:min(94vw,1060px);max-height:90dvh;overflow:auto}
+#modal:has(.encounter-popup) #modalBody{display:block;height:auto;overflow:visible}
+.encounter-popup .page-intro{margin:0 0 12px;padding:0}
+.encounter-popup .page-intro h1{font-size:22px}
+@media(max-width:850px){.field-board article{grid-template-columns:minmax(0,1fr) auto}.field-board article>div:nth-child(3){grid-column:1}.field-board{padding:12px}.field-board .section-head{align-items:start}}

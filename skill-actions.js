@@ -55,7 +55,7 @@ function openSkillAction(casterId,skillId,previous) {
  <label>本次消耗<select name="pool"><option value="">無資源消耗</option>${keys.map(p=>`<option value="${esc(p.key)}" ${p.key===defaultKey?'selected':''}>${esc(p.label)}</option>`).join('')}</select></label>
  <label data-cost>氣點<input name="cost" type="number" min="0" max="20" value="${esc(skill.kiCost || '1')}"></label>
  <label>本次效果<select name="effect">${options(['無 HP 變化','受傷','治療'],effect)}</select></label>
- <label data-target>對象<select name="target"><option value="">其他目標（僅記傷害）</option>${targets.map(t=>`<option value="${esc(JSON.stringify(t.id))}">${esc(t.name)}</option>`).join('')}</select></label>
+ <label data-target>對象<select name="target"><option value="">其他目標（可在戰鬥面板選怪物）</option>${targets.map(t=>`<option value="${esc(JSON.stringify(t.id))}">${esc(t.name)}</option>`).join('')}</select></label>
  <label data-amount>技能骰點<input name="amount" type="number" min="0" max="999999" inputmode="numeric"></label></div>
  <p role="status"></p><div class="actions"><button type="button" data-combat-skills="${esc(casterId)}">返回技能概覽</button><button class="primary">帶入戰鬥面板</button></div></form>`);
  const form=$('#skillActionForm'), fields=form.elements, submit=form.querySelector('.primary');
@@ -122,6 +122,11 @@ function stageSkill(data,row,cid,draft) {
  }
  const at=new Date().toISOString();
  data.battleDamage??={entries:[]};
+ if(result.attack?.enemyId){
+  const m=data.encounter?.monsters.find(x=>x.id===result.attack.enemyId);
+  if(!m||plan.target)throw Error('請確認本次攻擊目標。');
+  plan.detail=plan.detail.replace('其他目標 · 傷害',m.name+' · 傷害');
+ }
  if(result.attack)recordBattleDamage(data,c,result.attack,draft.id,at);
  (data.battleDamage.skillActions??=[]).push({id:draft.id,name:c.name,skill:draft.name,detail:plan.detail,at});
  return plan.detail;
