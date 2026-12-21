@@ -335,3 +335,15 @@ details.appearance-editor>summary{cursor:pointer;font-weight:700;color:#61451f;f
 @media(max-width:1200px) and (min-width:900px){.combat-row .combat-identity{grid-template-columns:minmax(7rem,.7fr) minmax(0,1.4fr)}.combat-row .combat-identity .combat-note{grid-column:1/-1;grid-row:auto}}
 @media(max-width:600px){.combat-status-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.combat-status-pair .battle-hp-field input{width:3.8rem}.combat-status-pair .combat-armor-compact{overflow-wrap:anywhere}}
 .battle-links .combat-equipment-icon{color:#fce3a9}
+
+.battle-supplies{grid-column:1/-1;min-width:0;border-block:1px solid #b99a62;padding:10px 0;margin:8px 0 12px}
+.battle-supplies .section-head{margin:0;gap:6px;flex-wrap:wrap}
+.battle-supplies h3{margin:0;font-size:16px}
+.supply-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:8px;margin-top:8px}
+.supply-grid article{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 4px;border-radius:6px;background:#fff8e876;border:1px solid #ba975885;min-width:0}
+.supply-grid .supply-info{display:flex;align-items:center;text-align:left;min-width:0;flex:1;padding:4px;background:transparent;border:0;box-shadow:none;white-space:normal;overflow-wrap:anywhere}
+.supply-info .combat-equipment-icon{width:38px;height:38px;flex:none;color:#ffe4b6}
+.supply-info small{display:block;font-size:12px}
+.supply-grid b{font-variant-numeric:tabular-nums;color:#704015}
+.supply-grid [data-consume-one]{padding:8px 12px;min-height:40px;flex:none;background:#425d45;color:#fff6db;border-color:#334934}
+.battle-supplies [data-undo-supply]{font-size:13px;padding:6px 10px;overflow-wrap:anywhere;white-space:normal}

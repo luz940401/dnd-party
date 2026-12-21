@@ -77,7 +77,7 @@ function combatEquipmentIcon(item) {
  return `<span class="combat-equipment-icon" aria-hidden="true">${art(item.icon,item.image,item)}</span>`;
 }
 function combatWeaponInputs(c,draft){return '<div class="combat-weapons">'+[['weapon','主武器'],['offhand','副武器']].map(([slot,label])=>{const item=state.items.find(i=>i.id===c.equipment?.[slot]&&i.owner===c.id&&i.qty>0);return `<section class="combat-weapon-box"><h3>${label} · ${item?'<button class="combat-weapon-link" data-item="'+esc(item.id)+'" aria-label="查看'+esc(label)+'：'+esc(item.name)+'的描述與效果">'+combatEquipmentIcon(item)+esc(item.name)+' ↗</button>':'未裝備'}</h3>${dm?`<button data-equip-slot="${slot}" data-equip-owner="${esc(c.id)}">替換${label}</button>`:''}${item?'<div class="combat-weapon-meta"><span class="tag">'+esc(item.equipmentType||'未設定裝備子分類')+'</span>'+specialBadge(item)+elementBadge(item)+'</div>'+(item.subtitle?itemSubtitle(item):''):''}<div class="combat-weapon-inputs"><label>${label}骰點<input data-weapon-roll="${slot}" type="number" min="0" max="999999" step="1" inputmode="numeric" value="${esc(item?draft[slot+'Roll']??'':'')}" placeholder="未輸入以 0 計" ${dm&&item?'':'disabled'}></label><label>${label}倍率<select data-weapon-multiplier="${slot}" data-weakness-key="${esc(draft[slot+'WeaknessKey']||'')}" ${dm&&item?'':'disabled'}>${['1','1.2','1.3','1.5','2'].map(n=>'<option value="'+n+'" '+(n===(item?draft[slot+'Multiplier']||'1':'1')?'selected':'')+'>'+n+' 倍</option>').join('')}</select></label></div><small data-fixed-slot="${slot}"></small><div data-weapon-subtotal="${slot}" aria-live="polite"></div></section>`}).join('')+'</div>'}
-function combatRow(c){const draft=weaponWeaknessDraft(c,combatDrafts.get(c.id)||{}),ability=draft.ability??c.combatAbility??'';return `<section class="panel combat-row" id="combatant-${esc(c.id)}" data-combat-row="${esc(c.id)}"><div class="combat-identity"><div class="combat-person">${avatar(c.id)}<div><h2>${esc(c.name)}</h2><small>${esc(c.info||'')}</small>${dm?'<button data-character="'+esc(c.id)+'">編輯角色</button>':''}</div></div><div class="combat-status-pair"><div class="combat-row-hp">${inlineHp(c)}${temporaryHpField(c)}${combatCompanionBadges(c)}</div>${combatArmor(c)}</div>${combatNote(c)}</div>${temporaryLimitPanel(c)}${battleAbilities(c)}<div class="combat-input-strip"><div class="combat-controls"><label>主要傷害調整值<select data-combat-ability ${dm?'':'disabled'}><option value="">請選擇能力</option>${abilityFields.map(([k,label])=>'<option value="'+k+'" '+(ability===k?'selected':'')+'>'+label+'（'+esc(abilityModifier(c.abilities?.[k]?.score,c.abilities?.[k]?.modifierUnlocked)||'未設定')+'）</option>').join('')}</select></label>${dm?'<button data-combat-save>儲存能力選擇</button>':''}<div data-combat-cap></div><small data-combat-status>${ability!==(c.combatAbility||'')?'尚未儲存選擇':'已保存的能力會持續套用。'}</small></div><div class="combat-damage ${c.resourceClass==='assassin'?'with-sneak':''}"><label>骰好的技能傷害<input data-combat-roll type="number" min="0" max="999999" step="1" inputmode="numeric" value="${esc(draft.roll??'')}" placeholder="輸入骰點" ${dm?'':'disabled'}></label>${c.resourceClass==='assassin'?`<label>偷襲傷害<input data-sneak-roll type="number" min="0" max="999999" step="1" inputmode="numeric" value="${esc(draft.sneakRoll??'')}" placeholder="選填" ${dm?'':'disabled'}></label>`:''}<label>技能倍率<select data-skill-multiplier ${dm?'':'disabled'}>${['1','1.2','1.3','1.5','2'].map(n=>'<option value="'+n+'" '+(n===(draft.skillMultiplier||'1')?'selected':'')+'>'+n+' 倍</option>').join('')}</select></label>${extraDiceFields(draft)}<small>${c.resourceClass==='assassin'?'技能與偷襲分別乘倍率、無條件捨去。':'只加乘技能傷害，無條件捨去。'}</small></div>${lootPanel(c)}</div>${combatSpiritReferences(c)}${resourcePanel(c)}<label class="attack-mode">本次攻擊<select data-attack-mode ${dm?'':'disabled'}><option value="physical">物理攻擊</option><option value="magic" ${draft.mode==='magic'?'selected':''}>魔法攻擊</option></select></label>${combatWeaponInputs(c,draft)}<div class="hero-target">${targetFields(draft,true)}</div><div data-combat-result class="combat-summary" aria-live="polite"></div>${skillPanelControls(c,false)}${battleCharacterSummary(c)}${combatExtras(c)}${healingPanel(c)}${skillPanelControls(c,true)}</section>`}
+function combatRow(c){const draft=weaponWeaknessDraft(c,combatDrafts.get(c.id)||{}),ability=draft.ability??c.combatAbility??'';return `<section class="panel combat-row" id="combatant-${esc(c.id)}" data-combat-row="${esc(c.id)}"><div class="combat-identity"><div class="combat-person">${avatar(c.id)}<div><h2>${esc(c.name)}</h2><small>${esc(c.info||'')}</small>${dm?'<button data-character="'+esc(c.id)+'">編輯角色</button>':''}</div></div><div class="combat-status-pair"><div class="combat-row-hp">${inlineHp(c)}${temporaryHpField(c)}${combatCompanionBadges(c)}</div>${combatArmor(c)}</div>${combatNote(c)}</div>${temporaryLimitPanel(c)}${battleAbilities(c)}<div class="combat-input-strip"><div class="combat-controls"><label>主要傷害調整值<select data-combat-ability ${dm?'':'disabled'}><option value="">請選擇能力</option>${abilityFields.map(([k,label])=>'<option value="'+k+'" '+(ability===k?'selected':'')+'>'+label+'（'+esc(abilityModifier(c.abilities?.[k]?.score,c.abilities?.[k]?.modifierUnlocked)||'未設定')+'）</option>').join('')}</select></label>${dm?'<button data-combat-save>儲存能力選擇</button>':''}<div data-combat-cap></div><small data-combat-status>${ability!==(c.combatAbility||'')?'尚未儲存選擇':'已保存的能力會持續套用。'}</small></div><div class="combat-damage ${c.resourceClass==='assassin'?'with-sneak':''}"><label>骰好的技能傷害<input data-combat-roll type="number" min="0" max="999999" step="1" inputmode="numeric" value="${esc(draft.roll??'')}" placeholder="輸入骰點" ${dm?'':'disabled'}></label>${c.resourceClass==='assassin'?`<label>偷襲傷害<input data-sneak-roll type="number" min="0" max="999999" step="1" inputmode="numeric" value="${esc(draft.sneakRoll??'')}" placeholder="選填" ${dm?'':'disabled'}></label>`:''}<label>技能倍率<select data-skill-multiplier ${dm?'':'disabled'}>${['1','1.2','1.3','1.5','2'].map(n=>'<option value="'+n+'" '+(n===(draft.skillMultiplier||'1')?'selected':'')+'>'+n+' 倍</option>').join('')}</select></label>${extraDiceFields(draft)}<small>${c.resourceClass==='assassin'?'技能與偷襲分別乘倍率、無條件捨去。':'只加乘技能傷害，無條件捨去。'}</small></div>${lootPanel(c)}</div>${combatSpiritReferences(c)}${battleSupplies(c)}${resourcePanel(c)}<label class="attack-mode">本次攻擊<select data-attack-mode ${dm?'':'disabled'}><option value="physical">物理攻擊</option><option value="magic" ${draft.mode==='magic'?'selected':''}>魔法攻擊</option></select></label>${combatWeaponInputs(c,draft)}<div class="hero-target">${targetFields(draft,true)}</div><div data-combat-result class="combat-summary" aria-live="polite"></div>${skillPanelControls(c,false)}${battleCharacterSummary(c)}${combatExtras(c)}${healingPanel(c)}${skillPanelControls(c,true)}</section>`}
 function combatPage(){return `<div class="page-intro"><div class="eyebrow">PARTY COMBAT</div><div class="section-head"><h1>全隊戰鬥計算</h1>${dm?'<button class="primary" data-character="new">＋ 新增角色</button>':''}</div><p>${state.characters.length} 位角色 · 技能小計 ＋ 選定能力調整值 ＋ 主武器小計 ＋ 副武器小計</p><small>武器小計＝⌊武器骰點 × 倍率⌋＋固定傷害加值。每把武器各自無條件捨去；不計入強化等級、不自動扣除 HP。</small></div>${battleSummary()}<div class="combat-book"><details class="combat-bookmarks" ${matchMedia('(min-width: 900px)').matches?'open':''}><summary>角色書籤</summary>${monsterShortcut()}<div>${state.characters.map(combatBookmark).join('')}</div></details><div class="combat-roster">${state.characters.map(combatRow).join('')||'<section class="panel">尚無角色，請由 DM 新增角色。</section>'}</div></div><section class="panel party-rest"><div><h2>☾ 全隊長休</h2><p>恢復 HP、法術位、氣點與標示長休恢復的技能。</p><small>依 2024 修訂版單一職業規則；其他職業、兼職與額外來源的法術位尚未納入。</small></div>${dm?'<button class="primary" data-long-rest>全隊長休…</button>':''}</section>`}
 function readCombatAttack(row){return {...Object.fromEntries(Array.from(row.querySelectorAll('[data-extra-dice]'),el=>[el.dataset.extraDice,el.value])),...readTargetFields(row.querySelector('.hero-target')),mode:row.querySelector('[data-attack-mode]').value,sneakRoll:row.querySelector('[data-sneak-roll]')?.value||'',skillMultiplier:row.querySelector('[data-skill-multiplier]').value,...Object.fromEntries(['weapon','offhand'].flatMap(slot=>[[slot+'Roll',row.querySelector('[data-weapon-roll="'+slot+'"]').value],[slot+'Multiplier',row.querySelector('[data-weapon-multiplier="'+slot+'"]').value],[slot+'WeaknessKey',row.querySelector('[data-weapon-multiplier="'+slot+'"]').dataset.weaknessKey]]))}}
 function updateCombatResult(row,c){c=state.characters.find(x=>x.id===c.id)||c;const selected=row.querySelector('[data-combat-ability]').value,unlocked=c.abilities?.[selected]?.modifierUnlocked===true,cap=row.querySelector('[data-combat-cap]');cap.className=selected?(unlocked?'modifier-unlocked':'modifier-locked'):'';cap.textContent=selected?(unlocked?'已突破調整值上限':'調整值上限 +5 · 未解鎖'):'';row.querySelector('[data-combat-ability]').classList.toggle('modifier-locked',Boolean(selected)&&!unlocked);const r=combatCalculation(c,row.querySelector('[data-combat-roll]').value,row.querySelector('[data-combat-ability]').value,state,readCombatAttack(row));for(const slot of ['weapon','offhand']){const item=r[slot],mode=row.querySelector('[data-attack-mode]').value;row.querySelector('[data-fixed-slot="'+slot+'"]').textContent='此次固定加值 '+weaponFixedBonus(item,mode)+'（裝備加值 '+(item?.damageBonus||'0')+'）';const a=r.attacks?.[slot];row.querySelector('[data-weapon-subtotal="'+slot+'"]').textContent=a?a.dice+' × '+a.multiplier+' → '+a.scaled+' ＋ ('+a.bonus+') ＝ '+a.total:''}row.querySelector('[data-combat-result]').innerHTML=r.error?'<p class="combat-hint">'+esc(r.error)+'</p>':'<div class="combat-formula">技能 ('+r.roll+' × '+r.skillMultiplier+' → '+r.skillTotal+')'+r.extraFormula+(r.sneakRoll?' ＋ 偷襲 ('+r.sneakRoll+' × '+r.skillMultiplier+' → '+r.sneakTotal+')':'')+' ＋ 調整值 ('+r.modifier+') ＋ 主武器 '+r.attacks.weapon.total+' ＋ 副武器 '+r.attacks.offhand.total+'</div><div>'+esc(r.mitigation)+'</div><div class="combat-total">實際傷害 <strong>'+r.total+'</strong></div>'+(dm && !pendingSkills.has(c.id)?'<button class="primary" data-record-damage>記錄本次傷害</button>':'')}
@@ -293,4 +293,59 @@ document.addEventListener('submit',async e=>{
   toast('已記入遊戲備忘錄');
  }
  btn.disabled=false;
+});
+
+const recentSupplyUses=new Map();
+const busySupplyOwners=new Set();
+function battleSupplies(c){
+ const stacks=state.items.filter(i=>i.owner===c.id&&categoryName(i.category)==='消耗品'&&i.qty>0);
+ const last=dm&&recentSupplyUses.get(c.id);
+ const busy=busySupplyOwners.has(c.id);
+ const cards=stacks.map(i=>{
+  const status=i.status&&i.status!=='可使用'?i.status:'';
+  const note=[status,i.sourceLocation||i.sourceActor].filter(Boolean).join(' · ');
+  return `<article><button class="supply-info" data-item="${esc(i.id)}" aria-label="查看${esc(i.name)}">${combatEquipmentIcon(i)}<span>${esc(i.name)}${note?`<small>${esc(note)}</small>`:''}</span></button><b>×${i.qty}</b>${dm?`<button data-consume-one="${esc(i.id)}" aria-label="使用一個${esc(i.name)}" ${busy||!availableQuantity(i)?'disabled':''}>使用</button>`:''}</article>`;
+ }).join('');
+ return `<section class="battle-supplies" data-supply-owner="${esc(c.id)}"><div class="section-head"><h3>消耗品 · ${stacks.reduce((n,i)=>n+i.qty,0)} 件</h3>${last?`<button data-undo-supply="${esc(last.memo)}" ${busy?'disabled':''}>撤銷使用 · ${esc(last.name)}</button>`:''}</div>${cards?`<div class="supply-grid">${cards}</div>`:'<small>目前沒有攜帶消耗品</small>'}</section>`;
+}
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('[data-consume-one],[data-undo-supply]');
+ if(!button||!dm||button.disabled)return;
+ const section=button.closest('[data-supply-owner]'),cid=section.dataset.supplyOwner;
+ if(busySupplyOwners.has(cid))return;
+ const undo=button.dataset.undoSupply,last=recentSupplyUses.get(cid);
+ const id=undo?last?.id:button.dataset.consumeOne;
+ const shown=state.items.find(i=>i.id===id);
+ if(!shown||undo&&undo!==last?.memo)return toast('消耗品已變更，請重新確認。');
+ busySupplyOwners.add(cid);
+ section.querySelectorAll('[data-consume-one],[data-undo-supply]').forEach(b=>b.disabled=true);
+ let receipt;
+ try{
+  const ok=await enqueueBattleEdit(next=>{
+   const c=next.characters.find(c=>c.id===cid),item=next.items.find(i=>i.id===id);
+   if(!c||!item||item.owner!==cid||categoryName(item.category)!=='消耗品'||item.name!==shown.name||item.status!==shown.status)throw Error('消耗品已變更，請重新確認。');
+   if(undo){
+    if(item.qty!==last.qty||item.name!==last.name||item.history.length!==last.count||item.history.at(-1)!==last.log)throw Error('背包已有異動，請到背包確認數量。');
+    item.qty++;
+    item.history.push(today()+' · 撤銷戰鬥消耗 1 件');
+    appendGameMemo(next,today(),'事件',c.name,'撤銷使用「'+item.name+'」× 1');
+   }else{
+    if(availableQuantity(item,next)<1)throw Error('可用數量不足。');
+    item.qty--;
+    const log=today()+' · 戰鬥消耗 1 件';
+    item.history.push(log);
+    appendGameMemo(next,today(),'事件',c.name,'使用「'+item.name+'」× 1');
+    receipt={id,name:item.name,qty:item.qty,log,count:item.history.length,memo:next.gameMemos.at(-1).id};
+   }
+  });
+  if(ok){
+   if(undo)recentSupplyUses.delete(cid);
+   else recentSupplyUses.set(cid,receipt);
+   toast(undo?'已歸還 '+shown.name:'已使用 '+shown.name+' × 1');
+  }
+ }finally{
+  busySupplyOwners.delete(cid);
+  const c=state.characters.find(c=>c.id===cid);
+  if(c)document.querySelectorAll('[data-supply-owner]').forEach(el=>{if(el.dataset.supplyOwner===cid)el.outerHTML=battleSupplies(c)});
+ }
 });
