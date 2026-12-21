@@ -32,14 +32,14 @@ function monsterCard(m,round){
  ${bossBadge(m)}<div class="monster-phase">${phaseField(m)} <strong>累積傷害 ${m.damage}</strong></div>
  <p>物防 ${a.def} ${a.def!==m.def?'（原 '+m.def+'）':''}　魔防 ${a.magic} ${a.magic!==m.magic?'（原 '+m.magic+'）':''}</p>
  ${a.active.map(x=>`<span class="tag">${esc(x.name)} · ${x.end-round} 回合</span>`).join('')}
- ${dm?`<form data-hit><label>傷害<input type="number" name="amount" required min="0" max="99999999" inputmode="numeric" value="${esc(draft?.amount||'')}"></label><label>計算方式<select name="mode">${[['net','已扣防'],['def','扣物防'],['magic','扣魔防']].map(([k,v])=>`<option value="${k}" ${draft?.mode===k?'selected':''}>${v}</option>`).join('')}</select></label><button class="primary">登記</button></form>
+ ${dm?`<form data-hit><label class="strike-owner">傷害來源<select name="actor"><option value="">不指定</option>${healerOptions()}</select></label><label>傷害<input type="number" name="amount" required min="0" max="99999999" inputmode="numeric" value="${esc(draft?.amount||'')}"></label><label>計算方式<select name="mode">${[['net','已扣防'],['def','扣物防'],['magic','扣魔防']].map(([k,v])=>`<option value="${k}" ${draft?.mode===k?'selected':''}>${v}</option>`).join('')}</select></label><button class="primary">登記</button></form>
  ${bossButton(m)} <button data-enc="status">＋ 狀態</button> ${Number.isSafeInteger(m.last)?`<button data-enc="undo">撤銷手動登記  ${m.last} 傷害</button>`:''}`:''}</article>`;
 }
 function monsterPage(embedded=false){
  const enc=state.encounter||{round:1,monsters:[]};
- return `<div class="page-intro"><div class="eyebrow">ENCOUNTER</div><div class="section-head"><h1>怪物戰況</h1>${dm?'<div><button data-enc="reset">清空本場</button> <button class="primary" data-enc="add">＋ 新增怪物</button></div>':''}</div>
+ return `<div class="page-intro"><div class="eyebrow">ENCOUNTER</div><div class="section-head"><h1>怪物戰況</h1>${dm?'<div><button data-enc="reset">清除怪物</button> <button class="primary" data-enc="add">＋ 新增怪物</button></div>':''}</div>
  <p>共 ${enc.monsters.length} 隻 · 累積傷害 ${enc.monsters.reduce((n,m)=>n+m.damage,0)}　${embedded?'<button data-close>關閉戰況</button>':'<button data-page="combat">返回戰鬥計算</button>'}</p></div>
- ${roundTable(enc)}<div class="monster-grid">${enc.monsters.map(m=>monsterCard(m,enc.round)).join('')||'<p>新增怪物後，即可逐隻記錄傷害與狀態。</p>'}</div>`;
+ ${reportPanel()}${roundTable(enc)}<div class="monster-grid">${enc.monsters.map(m=>monsterCard(m,enc.round)).join('')||'<p>新增怪物後，即可逐隻記錄傷害與狀態。</p>'}</div>`;
 }
 function encounterForm(mode,m){
  const status=mode==='status',back=Boolean($('#modal .encounter-popup'));
@@ -69,7 +69,7 @@ async function changeEncounter(btn,id,mutate,dialog=false,back=Boolean(btn.close
   const enc=next.encounter??={round:1,monsters:[]};
   const target=enc.monsters.find(m=>m.id===id);
   if(id&&!target)throw Error('怪物已移除');
-  mutate(enc,target);
+  mutate(enc,target,next);
  });
  btn.disabled=false;
  if(ok){
@@ -86,14 +86,16 @@ document.addEventListener('click',e=>{
  if(!b||!dm)return;
  const action=b.dataset.enc,id=b.closest('[data-mid]')?.dataset.mid,m=state.encounter?.monsters.find(x=>x.id===id);
  if(['status','add','edit'].includes(action))return encounterForm(action,m);
- if(['reset','remove'].includes(action)&&!confirm(m?'移除 '+m.name+' 與其所有紀錄？':'清空全部怪物與狀態並回到第 1 回合？'))return;
- changeEncounter(b,id,(enc,target)=>{
+ if(['reset','remove'].includes(action)&&!confirm(m?'移除 '+m.name+' 與其所有紀錄？':'清除怪物與狀態並回到第 1 回合？玩家與 NPC 統計將保留。'))return;
+ changeEncounter(b,id,(enc,target,next)=>{
   if(action==='next')enc.round++;
   if(action==='prev')enc.round=Math.max(1,enc.round-1);
   if(action==='reset'){enc.round=1;enc.monsters=[];monsterDrafts.clear()}
   if(action==='remove')enc.monsters=enc.monsters.filter(x=>x.id!==id);
   if(action==='end')target.effects=target.effects.filter(x=>x.id!==b.dataset.fx);
-  if(action==='undo'&&Number.isSafeInteger(target.last)){target.damage=Math.max(0,target.damage-target.last);delete target.last}
+  if(action==='undo'&&Number.isSafeInteger(target.last)){
+   if(target.lastHitId&&next.battleDamage)next.battleDamage.entries=next.battleDamage.entries.filter(e=>e.id!==target.lastHitId);
+   delete target.lastHitId;target.damage=Math.max(0,target.damage-target.last);delete target.last}
  });
 });
 document.addEventListener('input',e=>{
@@ -106,8 +108,15 @@ document.addEventListener('submit',async e=>{
  e.preventDefault();
  const id=f.closest('[data-mid]').dataset.mid,d=Object.fromEntries(new FormData(f));
  let dealt;
- const ok=await changeEncounter(f.querySelector('button'),id,(enc,m)=>{
+ const ok=await changeEncounter(f.querySelector('button'),id,(enc,m,next)=>{
   dealt=hitMonster(m,enc.round,Number(d.amount),d.mode);
+  delete m.lastHitId;
+  const a=[...next.characters,...currentNpcs()].find(x=>x.id===d.actor);
+  if(a){
+   next.battleDamage??={entries:[]};
+   m.lastHitId=uid();
+   next.battleDamage.entries.push({id:m.lastHitId,characterId:a.id,name:a.name,npc:a.npc,enemyId:m.id,enemyName:m.name,total:dealt,formula:'手動登記 → '+m.name,at:new Date().toISOString()});
+  }
   monsterDrafts.set(id,{mode:d.mode});
  });
  if(ok)toast('已登記 '+dealt+' 傷害');
@@ -133,7 +142,7 @@ function battleBoard(){
 function monsterShortcut(){
  const enc=state.encounter;
  const due=enc?.monsters.filter(m=>m.phase!=='退場').flatMap(m=>m.effects.filter(x=>x.end===enc.round+1&&x.start<=enc.round).map(x=>m.name+' · '+x.name))||[];
- return `${planButton()}<button class="round-link" data-battle-board>怪物戰況${enc?.monsters.length?' · 第 '+enc.round+' 回合':''} ↗${due.length?'<br>最後一回合<br>'+due.map(esc).join('<br>'):''}</button>`;
+ return `${dm?'<button data-add-npc>＋ NPC 紀錄</button>':''}${planButton()}<button class="round-link"  data-battle-board>怪物戰況${enc?.monsters.length?' · 第 '+enc.round+' 回合':''} ↗${due.length?'<br>最後一回合<br>'+due.map(esc).join('<br>'):''}</button>`;
 }
 function openBattleBoard(){
  modal(`<div class="encounter-popup">${monsterPage(true)}</div>`,'grant');

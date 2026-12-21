@@ -116,12 +116,15 @@ function stageSkill(data,row,cid,draft) {
  if(plan.target?.temp && draft.choice.effect==='受傷')plan.target.owner.tempHp=Math.max(0,plan.target.temp-result.total);
  if(plan.target && plan.after!==plan.target.before)applyCurrentHp(data,plan.target.owner.id,plan.target.partner?.id || '',String(plan.after));
  if(result.roll!=null)plan.detail='骰點 '+result.roll+' → 結算 '+result.total+' ／ '+plan.detail;
+ let healed=draft.choice.effect==='治療'&&plan.target?Math.max(0,plan.after-plan.target.before):0;
  if(result.self){
   const self=hpTarget(data,cid,''),after=Math.min(self.max,self.before+result.self);
+  healed+=Math.max(0,after-self.before);
   applyCurrentHp(data,cid,'',String(after));plan.detail+=` ／ 祝醫聖者 HP ${self.before} → ${after}`;
  }
  const at=new Date().toISOString();
  data.battleDamage??={entries:[]};
+ if(healed)logHeal(data,c,healed);
  if(result.attack?.enemyId){
   const m=data.encounter?.monsters.find(x=>x.id===result.attack.enemyId);
   if(!m||plan.target)throw Error('請確認本次攻擊目標。');
@@ -162,6 +165,7 @@ document.addEventListener('click',event=>{
      if(!await persist(next))return;
     }
     if(draft.choice.effect==='受傷')combatDrafts.set(cid,{...combatDrafts.get(cid),roll:'',roll2:'',roll3:'',sneakRoll:'',weaponRoll:'',offhandRoll:''});
+    if(draft.choice.effect==='治療')healingDrafts.set(cid,{...healingDrafts.get(cid),roll:''});
     pendingSkills.delete(cid);close();render();toast('已記錄 '+draft.name);
    }catch(error){toast(error.message)}finally{submit.disabled=false;}
   };

@@ -382,3 +382,18 @@ details.appearance-editor>summary{cursor:pointer;font-weight:700;color:#61451f;f
 .cue-due{color:#9b2e16;font-weight:bold}
 #planForm textarea{min-height:90px;resize:vertical}
 @media(max-width:850px){.field-commands{flex-direction:column;align-items:stretch}}
+
+.report-panel{padding:16px 18px;margin:14px 0;min-width:0}
+.report-panel .section-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.report-panel h2{margin:0 auto 0 0;font-size:20px}
+.report-filters,.report-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.report-filters label,.report-filters select{min-width:0;width:100%;box-sizing:border-box}
+.report-charts .bars{min-width:0;border:1px solid #b99965;background:#fff7e967;border-radius:7px;padding:12px;--bar:#993927;--end:#cb7245}
+.report-charts .healing{--bar:#246456;--end:#54a583}
+.report-charts h3{display:flex;justify-content:space-between;gap:8px;color:var(--bar);margin:0 0 10px;overflow-wrap:anywhere}
+.score-line{display:grid;grid-template-columns:minmax(4rem,1fr) minmax(2rem,2fr) auto;align-items:center;gap:9px;padding:6px 0;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.score-line>div{background:#6b471c15;border-radius:3px;overflow:hidden}
+.score-line i{display:block;height:13px;background:linear-gradient(90deg,var(--bar),var(--end));border-radius:3px}
+.score-line b{color:var(--bar);text-align:right;min-width:3ch}
+.monster-card form .strike-owner{grid-column:1/-1}
+@media(max-width:790px){.report-filters,.report-charts{grid-template-columns:minmax(0,1fr);gap:8px}.report-panel{padding:10px}.score-line{font-size:13px;gap:6px}}
